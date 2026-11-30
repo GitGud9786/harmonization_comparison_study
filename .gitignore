@@ -28,6 +28,7 @@ harmonize
 # Dataset
 datasets/
 data/
+Data/
 
 # Experiment outputs
 outputs/
