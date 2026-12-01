@@ -8,6 +8,7 @@ venv/
 .venv/
 env/
 harmonize
+.venv-tf-records
 
 # Jupyter Notebook
 .ipynb_checkpoints/
@@ -29,6 +30,7 @@ harmonize
 datasets/
 data/
 Data/
+processed/
 
 # Experiment outputs
 outputs/
