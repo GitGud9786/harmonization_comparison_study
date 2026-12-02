@@ -12,15 +12,18 @@ from pathlib import Path
 
 #################INPUT DATASETS#########################
 from input_pipeline.tf_dataset import datasets_from_tfrecords
-RECORDS_DIR = Path(__file__).resolve().parents[3] / "processed" / "tfrecords" / "train"
+RECORDS_DIR = Path(
+    "/kaggle/input/datasets/tausifulislam9786/preprocessed-records/processed/tfrecords/train"
+)
+
 dataset_pairs = datasets_from_tfrecords(
-    records_ref=str(RECORDS_DIR / "Guys.tfrecord.gz"),
+    records_ref=str(RECORDS_DIR / "Guys.tfrecord"),
     records_src=[
-        str(RECORDS_DIR / "HH.tfrecord.gz"),
-        str(RECORDS_DIR / "IOP.tfrecord.gz"),
+        str(RECORDS_DIR / "HH.tfrecord"),
+        str(RECORDS_DIR / "IOP.tfrecord"),
     ],
-    buf_size_ref=24,
-    buf_sizes_src=[24, 24],
+    buf_size_ref=20,
+    buf_sizes_src=[20, 20],
     batch_size=1,
 )
 
@@ -30,8 +33,8 @@ DEST_DIR_PATH = str(
     Path(__file__).resolve().parents[3] / "outputs" / "iguane_ixi_guys_reference"
 )
 Path(DEST_DIR_PATH).mkdir(parents=True, exist_ok=True)
-N_EPOCHS = 100
-STEPS_PER_EPOCH = 200
+N_EPOCHS = 30
+STEPS_PER_EPOCH = 25
 
 
 # Instancitation of the generators and the discriminators
@@ -113,7 +116,7 @@ for epoch in range(1,N_EPOCHS+1):
         
         log = f"End step {step}/{STEPS_PER_EPOCH} époque {epoch}/{N_EPOCHS} | "
         for k in sorted(res.keys()): log += f"{k} = {res[k]:.4f},  "
-        print(log, end=f"{' '*20}\r")
+        print(log, flush=True)
         
     if not record_dict:
         for key in sorted(tmp_record.keys()):
