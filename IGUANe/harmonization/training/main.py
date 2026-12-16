@@ -7,17 +7,34 @@ from tensorflow.keras.optimizers import Adam
 from tensorflow.keras.optimizers.schedules import PolynomialDecay
 from tensorflow import concat as tf_concat
 from json import dump as json_dump
+from pathlib import Path
 
 
 #################INPUT DATASETS#########################
-from input_pipeline.tf_dataset import datasets_from_tfrecords, datasets_from_tfrecords_biasSampling
-dataset_pairs = # TO DEFINE
+from input_pipeline.tf_dataset import datasets_from_tfrecords
+RECORDS_DIR = Path(
+    "/kaggle/input/datasets/tausifulislam9786/preprocessed-records/processed/tfrecords/train"
+)
+
+dataset_pairs = datasets_from_tfrecords(
+    records_ref=str(RECORDS_DIR / "Guys.tfrecord"),
+    records_src=[
+        str(RECORDS_DIR / "HH.tfrecord"),
+        str(RECORDS_DIR / "IOP.tfrecord"),
+    ],
+    buf_size_ref=20,
+    buf_sizes_src=[20, 20],
+    batch_size=1,
+)
 
 
 ##########INPUT PARAMETERS################
-DEST_DIR_PATH = # TO DEFINE
-N_EPOCHS = 100
-STEPS_PER_EPOCH = 200
+DEST_DIR_PATH = str(
+    Path(__file__).resolve().parents[3] / "outputs" / "iguane_ixi_guys_reference"
+)
+Path(DEST_DIR_PATH).mkdir(parents=True, exist_ok=True)
+N_EPOCHS = 30
+STEPS_PER_EPOCH = 25
 
 
 # Instancitation of the generators and the discriminators
@@ -30,12 +47,10 @@ discs_ref = [Discriminator() for _ in range(len(dataset_pairs))]
 discs_bwd = [Discriminator() for _ in range(len(dataset_pairs))]
 
 
-##################VALIDATION############################
-# Definition of an evaluation function for the current model. Takes no argument.
-import numpy as np
-def eval_model(): return np.random.uniform()
-EVAL_FREQ = 5 # evaluates the model every X epochs
-#########################################################
+# No validation metric is configured for this IXI experiment.
+# The final generator is saved after training; use the held-out test records
+# for evaluation rather than selecting a checkpoint with a random score.
+EVAL_FREQ = None
 
 
 # Initialization of the optimizers
@@ -70,9 +85,12 @@ def train_step():
     np.random.shuffle(indices_sites)
     results = {'genFwd_idLoss':0}
     for idSite in indices_sites:
-        batchs = tf_concat([dataset_pairs[idSite].get_next() for _ in range(DISC_N_BATCHS*2)], axis=1)
-        imagesRef = batchs[0]
-        imagesSrc = batchs[1]
+        batch_pairs = [
+            dataset_pairs[idSite].get_next()
+            for _ in range(DISC_N_BATCHS * 2)
+        ]
+        imagesRef = tf_concat([pair[0] for pair in batch_pairs], axis=0)
+        imagesSrc = tf_concat([pair[1] for pair in batch_pairs], axis=0)
         results[f"discRef_{idSite+1}_loss"] = discTrainers_ref[idSite].train(imagesRef[DISC_N_BATCHS:], imagesSrc[DISC_N_BATCHS:])
         results[f"discSrc_{idSite+1}_loss"] = discTrainers_src[idSite].train(imagesSrc[:DISC_N_BATCHS], imagesRef[:DISC_N_BATCHS])
         
@@ -84,9 +102,7 @@ def train_step():
 
 
 # Training execution
-BEST_GEN_PATH = DEST_DIR_PATH+'/best_genUniv.h5'
 record_dict = {}
-best_score = None
 
 for epoch in range(1,N_EPOCHS+1):
     tmp_record = {}
@@ -100,7 +116,7 @@ for epoch in range(1,N_EPOCHS+1):
         
         log = f"End step {step}/{STEPS_PER_EPOCH} époque {epoch}/{N_EPOCHS} | "
         for k in sorted(res.keys()): log += f"{k} = {res[k]:.4f},  "
-        print(log, end=f"{' '*20}\r")
+        print(log, flush=True)
         
     if not record_dict:
         for key in sorted(tmp_record.keys()):
@@ -115,13 +131,10 @@ for epoch in range(1,N_EPOCHS+1):
     print(log+' '*20)
     print()
     
-    if epoch % EVAL_FREQ == 0:
-        score = eval_model()
-        print(f"Validation function, score = {score:.3f}")
-        if not best_score or score>best_score:
-            best_score=score
-            gen_univ.save_weights(BEST_GEN_PATH)
-            print('New best model saved')
+    if EVAL_FREQ is not None and epoch % EVAL_FREQ == 0:
+        raise NotImplementedError(
+            "Define a real held-out validation metric before enabling evaluation."
+        )
             
             
 # Saving of all the models

@@ -8,7 +8,7 @@ import numpy as np
 ##########INPUTS##############
 mri_paths = # TO DEFINE
 dest_paths = # TO DEFINE
-weights_path = './iguane_weights.h5'
+weights_path = '/kaggle/input/models/tausifulislam9786/iguan/keras/default/1/IGUAN-pilot-weights/generator_univ.h5'
 #############
 
 if len(list_physical_devices('GPU'))>0:
