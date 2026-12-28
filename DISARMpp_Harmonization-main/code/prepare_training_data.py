@@ -21,10 +21,10 @@ def main(args):
 
         files = sorted(
             f for f in os.listdir(input_dir)
-            if f.endswith('.nii.gz')
+            if f.endswith(('.nii.gz', '.nii'))
         )
         if not files:
-            raise ValueError(f'No .nii.gz files found in {input_dir}')
+            raise ValueError(f'No .nii or .nii.gz files found in {input_dir}')
 
         for filename in files:
             source = os.path.join(input_dir, filename)
@@ -48,7 +48,7 @@ if __name__ == '__main__':
     )
     parser.add_argument(
         '--domain', action='append', required=True,
-        help='folder containing preprocessed .nii.gz volumes; repeat once per domain in training order',
+        help='folder containing preprocessed .nii or .nii.gz volumes; repeat once per domain in training order',
     )
     parser.add_argument('--output_dir', type=str, required=True)
     parser.add_argument('--overwrite', action='store_true')
