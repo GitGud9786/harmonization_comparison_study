@@ -1,4 +1,4 @@
-# Mixed precision
+
 from tensorflow.keras import mixed_precision
 mixed_precision.set_global_policy("mixed_float16")
 
@@ -13,28 +13,31 @@ from pathlib import Path
 #################INPUT DATASETS#########################
 from input_pipeline.tf_dataset import datasets_from_tfrecords
 RECORDS_DIR = Path(
-    "/kaggle/input/datasets/tausifulislam9786/preprocessed-records/processed/tfrecords/train"
+    "/kaggle/working/iguane_tfrecords"
 )
 
+REF = "TrioTim"  # must match the file name: TrioTim.tfrecord
+ref_path = RECORDS_DIR / f"{REF}.tfrecord"
+assert ref_path.exists(), f"missing {ref_path}"
+src_paths = sorted(p for p in RECORDS_DIR.glob("*.tfrecord") if p != ref_path)
+print("Reference:", ref_path.name, "| Sources:", [p.name for p in src_paths])
+
 dataset_pairs = datasets_from_tfrecords(
-    records_ref=str(RECORDS_DIR / "Guys.tfrecord"),
-    records_src=[
-        str(RECORDS_DIR / "HH.tfrecord"),
-        str(RECORDS_DIR / "IOP.tfrecord"),
-    ],
+    records_ref=str(ref_path),
+    records_src=[str(p) for p in src_paths],
     buf_size_ref=20,
-    buf_sizes_src=[20, 20],
+    buf_sizes_src=[20] * len(src_paths),
     batch_size=1,
 )
 
 
 ##########INPUT PARAMETERS################
 DEST_DIR_PATH = str(
-    Path(__file__).resolve().parents[3] / "outputs" / "iguane_ixi_guys_reference"
+    Path(__file__).resolve().parents[3] / "outputs" / "iguan_triotim"
 )
 Path(DEST_DIR_PATH).mkdir(parents=True, exist_ok=True)
-N_EPOCHS = 30
-STEPS_PER_EPOCH = 25
+N_EPOCHS = 100
+STEPS_PER_EPOCH = 200
 
 
 # Instancitation of the generators and the discriminators
